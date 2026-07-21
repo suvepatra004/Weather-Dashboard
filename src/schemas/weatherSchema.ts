@@ -1,3 +1,4 @@
+// schemas/weatherSchema.ts
 import { z } from "zod";
 
 export const WeatherConditionSchema = z.object({
@@ -7,65 +8,141 @@ export const WeatherConditionSchema = z.object({
   icon: z.string(),
 });
 
-export const DataPointSchema = z.object({
+const rainSnow = () => z.object({ "1h": z.number().optional() }).optional();
+
+// --- CURRENT endpoint: /onecall/current ---
+export const CurrentDataSchema = z.object({
   dt: z.number(),
-  sunrise: z.number().optional(), // Only in daily/current
-  sunset: z.number().optional(), // Only in daily/current
-  temp: z.union([
-    z.number(),
-    z.object({
-      day: z.number(),
-      min: z.number(),
-      max: z.number(),
-      night: z.number(),
-      eve: z.number(),
-      morn: z.number(),
-    }),
-  ]), // Can be a single number (hourly) or an object (daily)
-  feels_like: z
-    .union([
-      z.number(),
-      z.object({
-        day: z.number(),
-        night: z.number(),
-        eve: z.number(),
-        morn: z.number(),
-      }),
-    ])
-    .optional(),
+  sunrise: z.number().optional(),
+  sunset: z.number().optional(),
+  temp: z.number(),
+  feels_like: z.number(),
+  pressure: z.number(),
+  humidity: z.number(),
+  dew_point: z.number(),
+  clouds: z.number(),
+  uvi: z.number(),
+  visibility: z.number().optional(),
+  wind_speed: z.number(),
+  wind_gust: z.number().optional(),
+  wind_deg: z.number(),
+  rain: rainSnow(),
+  snow: rainSnow(),
+  weather: z.array(WeatherConditionSchema),
+  alerts: z.array(z.union([z.string(), z.number()])).optional(),
+});
+
+export const currentWeatherSchema = z.object({
+  lat: z.number(),
+  lon: z.number(),
+  timezone: z.string(),
+  timezone_offset: z.number(),
+  data: CurrentDataSchema, // <-- single object, not array
+});
+
+// --- HOURLY endpoint: /onecall/1h ---
+export const HourlyDataSchema = z.object({
+  dt: z.number(),
+  temp: z.number(),
+  feels_like: z.number(),
   pressure: z.number(),
   humidity: z.number(),
   dew_point: z.number(),
   uvi: z.number(),
+  clouds: z.number(),
   visibility: z.number().optional(),
   wind_speed: z.number(),
-  wind_deg: z.number(),
   wind_gust: z.number().optional(),
+  wind_deg: z.number(),
+  pop: z.number(),
+  rain: rainSnow(),
+  snow: rainSnow(),
   weather: z.array(WeatherConditionSchema),
-  rain: z.object({ "1h": z.number() }).optional(),
-  snow: z.object({ "1h": z.number() }).optional(),
-  pop: z.number().optional(), // Probability of precipitation
+  alerts: z.array(z.union([z.string(), z.number()])).optional(),
 });
 
-export const AlertSchema = z.object({
+export const hourlyWeatherSchema = z.object({
+  lat: z.number(),
+  lon: z.number(),
+  timezone: z.string(),
+  timezone_offset: z.number(),
+  data: z.array(HourlyDataSchema),
+  next: z.string().optional(),
+  prev: z.string().optional(),
+});
+
+// --- DAILY endpoint: /onecall/1d ---
+export const DailyDataSchema = z.object({
+  dt: z.number(),
+  sunrise: z.number(),
+  sunset: z.number(),
+  moonrise: z.number().optional(),
+  moonset: z.number().optional(),
+  moon_phase: z.number().optional(),
+  temp: z.object({
+    morn: z.number(),
+    day: z.number(),
+    eve: z.number(),
+    night: z.number(),
+    min: z.number(),
+    max: z.number(),
+  }),
+  feels_like: z.object({
+    morn: z.number(),
+    day: z.number(),
+    eve: z.number(),
+    night: z.number(),
+  }),
+  pressure: z.number(),
+  humidity: z.number(),
+  dew_point: z.number(),
+  wind_speed: z.number(),
+  wind_gust: z.number().optional(),
+  wind_deg: z.number(),
+  clouds: z.number(),
+  uvi: z.number(),
+  pop: z.number(),
+  rain: z.number().optional(),
+  snow: z.number().optional(),
+  weather: z.array(WeatherConditionSchema),
+  alerts: z.array(z.union([z.string(), z.number()])).optional(),
+});
+
+export const dailyWeatherSchema = z.object({
+  lat: z.number(),
+  lon: z.number(),
+  timezone: z.string(),
+  timezone_offset: z.number(),
+  data: z.array(DailyDataSchema),
+  next: z.string().optional(),
+  prev: z.string().optional(),
+});
+
+// --- MINUTELY endpoint: /onecall/1m ---
+export const minutelyWeatherSchema = z.object({
+  lat: z.number(),
+  lon: z.number(),
+  timezone: z.string(),
+  timezone_offset: z.number(),
+  data: z.array(
+    z.object({
+      dt: z.number(),
+      precipitation: z.number(),
+      alerts: z.array(z.union([z.string(), z.number()])).optional(),
+    }),
+  ),
+});
+
+// --- ALERT DETAIL endpoint: /onecall/alert/{alert_id} ---
+export const alertDetailSchema = z.object({
+  id: z.union([z.string(), z.number()]),
   sender_name: z.string(),
   event: z.string(),
   start: z.number(),
   end: z.number(),
   description: z.string(),
-  tags: z.array(z.string()),
 });
 
-export const weatherSchema = z.object({
-  lat: z.number(),
-  lon: z.number(),
-  timezone: z.string(),
-  timezone_offset: z.number(),
-  current: DataPointSchema.optional(),
-  minutely: z.array(DataPointSchema).optional(),
-  hourly: z.array(DataPointSchema).optional(),
-  daily: z.array(DataPointSchema).optional(),
-  alerts: z.array(AlertSchema).optional(),
-});
-
-export type WeatherSchema = z.infer<typeof weatherSchema>;
+export type CurrentWeather = z.infer<typeof currentWeatherSchema>;
+export type HourlyWeather = z.infer<typeof hourlyWeatherSchema>;
+export type DailyWeather = z.infer<typeof dailyWeatherSchema>;
